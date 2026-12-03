@@ -9,6 +9,8 @@ Partner activations represent active integrations between your application and T
 
 Returns all activations for your integration. This endpoint is filtered by your API key, so you'll only see activations for your specific integration.
 
+Pass `filter[company-name]` to search by part of the company's name, or `filter[company-uuid]` to get one company's activation.
+
 ### Get a specific partner activation
 `GET https://api.teamtailor.com/partner/v1/partner-activations/{id}`
 
