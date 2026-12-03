@@ -1,6 +1,6 @@
 # Promotion Requests
 
-A promotion request is one request Teamtailor made to your job board for a promotion: publishing it, updating it, removing it, pausing it or resuming it. Listing them shows how your job board answered each one. The requests for your [configuration form](#webhook-activation-config) are not listed.
+A promotion request is one request Teamtailor made to your job board for a promotion: publishing it, updating it, removing it, pausing it or resuming it. Listing them shows how your job board answered each one. Only requests your job board answered are listed: a request that failed before an answer, such as when your endpoint could not be reached, and the requests for your [configuration form](#webhook-activation-config) are not.
 
 ## List promotion requests
 
@@ -55,9 +55,9 @@ The company UUID is the `uuid` of the company in the webhooks you receive. `GET 
 | --- | --- | --- |
 | created-at | string | When Teamtailor made the request |
 | status | string | What the request was: `create_sent`, `update_sent`, `delete_sent`, `pause_sent`, `resume_sent`, `external_create_sent`, `external_update_sent`, or `pending` when your job board answered that the promotion is pending |
-| response-code | integer | HTTP status your job board answered with. `null` when no answer was recorded |
-| successful | boolean | Whether Teamtailor took the answer as a success: any 2xx status for a `delete_sent`, `pause_sent` or `resume_sent` request, and 200, 201 or 202 for every other request. `false` for any other answer, `null` when no answer was recorded |
-| error | string | What your job board answered when the request was not successful, with credentials and URLs removed |
+| response-code | integer | HTTP status your job board answered with |
+| successful | boolean | Whether Teamtailor took the answer as a success: any 2xx status for a `delete_sent`, `pause_sent` or `resume_sent` request, and 200, 201 or 202 for every other request. `false` for any other answer |
+| error | string | What your job board answered when the request was not successful: the `errors` it returned, or else the message fields of its response, with credentials and URLs removed |
 | promotion-id | integer | ID of the promotion the request is for |
 | job-id | integer | ID of the promoted job |
 | external-id | string | Your reference for the promotion, when you have returned one |
