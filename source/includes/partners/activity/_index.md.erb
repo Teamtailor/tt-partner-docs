@@ -1,0 +1,86 @@
+# Activity
+
+Activity lists the partner events Teamtailor has sent to your integration, with the latest partner result for each one. Use it to check which customers' events failed and why. The data is filtered by your API key, so you only see your own integration's events and customers.
+
+## List activity
+
+```http
+GET https://api.teamtailor.com/partner/v1/activity?from=2026-11-01T00:00:00Z&to=2026-11-08T00:00:00Z&status=failed HTTP/1.1
+Authorization: Token abc123abc123
+```
+
+```json
+{
+  "events": [
+    {
+      "id": "a3c5b8e2-6f1d-4c7a-9b0e-2d4f6a8c1e3b",
+      "created_at": "2026-11-07T09:12:44Z",
+      "updated_at": "2026-11-07T09:12:51Z",
+      "status": "failed",
+      "customer": { "id": 42, "name": "Pied Piper", "sandbox": false },
+      "subject": { "id": 1001, "name": "Alex Sample", "detail": null },
+      "event_type": "partner_event",
+      "error": "Missing required field: employee_id"
+    }
+  ],
+  "summary": { "total": 120, "failed": 3, "customers": 8, "statuses": { "completed": 117, "failed": 3 } },
+  "trend": [{ "at": "2026-11-01T00:00:00Z", "total": 17, "failed": 0 }],
+  "meta": { "current_page": 1, "total_pages": 1, "total_count": 3 },
+  "selected_customer": null
+}
+```
+
+`GET https://api.teamtailor.com/partner/v1/activity`
+
+| Parameter | Description |
+| --- | --- |
+| from | Start of the window, ISO 8601, inclusive. Defaults to 7 days before `to`. |
+| to | End of the window, ISO 8601, exclusive. Defaults to now. The window can be at most 31 days. |
+| status | Only list events with this status: `sending`, `sent`, `pending`, `completed`, `failed` or `unknown`. The summary and trend still count every status. |
+| customer_id | Only events from this customer. Use an `id` from [Customers](#customers). |
+| environment | `all` (default), `live` or `sandbox` customers. |
+| q | Search in event IDs and event names, or an exact candidate ID. |
+| page | Page number, starting at 1. |
+| per_page | Events per page, 25 by default and 50 at most. |
+
+`summary` and `trend` cover every event in the window, before `status` and pagination. The trend has one bucket per hour for windows of 48 hours or less, and one per day otherwise, in UTC. `error` is only set for failed events, with credentials and URLs removed.
+
+## Get an event
+
+`GET https://api.teamtailor.com/partner/v1/activity/{id}`
+
+Returns `{"event": {...}}`: the event object above, plus `result` (the latest partner result's `id`, `status` and `updated_at`) and `current_data` (`candidate_id` and `event_name`).
+
+## Customers
+
+`GET https://api.teamtailor.com/partner/v1/customers`
+
+Lists every company that has activated your integration, including disabled activations and customers with no events, with their activity in the window. Takes `from`, `to`, `environment`, `q` (customer name), `page` and `per_page`.
+
+```json
+{
+  "customers": [
+    {
+      "id": 42,
+      "name": "Pied Piper",
+      "sandbox": false,
+      "enabled": true,
+      "event_count": 37,
+      "failed_count": 1,
+      "last_event_at": "2026-11-07T09:12:44Z"
+    }
+  ],
+  "meta": { "current_page": 1, "total_pages": 1, "total_count": 1 }
+}
+```
+
+## Errors and limits
+
+| Status | Meaning |
+| --- | --- |
+| 400 | A filter is invalid, for example a window longer than 31 days. The `error` says which. |
+| 401 | The API key is missing or unknown. |
+| 403 | `action_not_allowed`: Activity isn't available for your integration yet. Contact us if you need it. |
+| 404 | The event or customer doesn't belong to your integration. |
+| 429 | More than 60 requests a minute with the same API key. |
+| 503 | `{"code": "activity_timeout"}`: the window took too long to load. Try again or choose a shorter window. |
