@@ -1,6 +1,6 @@
 # Activity
 
-Activity lists the promotions Teamtailor has sent to your job board, with the outcome of the latest request for each one. Use it to check which customers' job ads failed and why. The data is filtered by your API key, so you only see your own job board's promotions and customers.
+Activity lists the promotions of the companies that have your job board activated, with the outcome of the latest request for each one. Use it to check which customers' job ads failed and why. The data is filtered by your API key, so you only see your own job board's promotions and customers.
 
 ## List activity
 
@@ -43,7 +43,7 @@ Authorization: Token abc123abc123
 | page | Page number, starting at 1. |
 | per_page | Promotions per page, 25 by default and 50 at most. |
 
-`summary` and `trend` cover every promotion in the window, before `status` and pagination. The trend has one bucket per hour for windows of 48 hours or less, and one per day otherwise, in UTC. A promotion is `failed` when your endpoint answered the latest request with a 4xx or 5xx status. `error` is only set for failed promotions, with credentials and URLs removed.
+`summary` and `trend` cover every promotion in the window, before `status` and pagination. The trend has one bucket per hour for windows of 48 hours or less, and one per day otherwise, in UTC. A promotion is `failed` when your endpoint answered the latest create or update request with anything other than 200, 201 or 202, or answered another request with a 4xx or 5xx status. `error` is only set for failed promotions, with credentials and URLs removed.
 
 ## Get a promotion
 
