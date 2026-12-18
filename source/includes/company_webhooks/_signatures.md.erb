@@ -1,6 +1,6 @@
 # Webhook Signatures
 
-To validate the authenticity of webhooks sent by Teamtailor, each request includes a `TT-Signature` header and a signature field in the payload. This allows you to verify the webhook came from Teamtailor.
+To validate the authenticity of webhooks sent by Teamtailor, each request includes a `TT-Signature` header. This allows you to verify the webhook came from Teamtailor.
 
 Teamtailor supports two signature versions:
 - **v1** (legacy): This version is deprecated and will be removed in the future
@@ -10,16 +10,18 @@ You can configure the signature version in your webhook settings. **We strongly 
 
 ## Signature Format
 
-The signature is a Base64-encoded string. The format depends on the signature version:
+The signature is a Base64-encoded string, sent in the `TT-Signature` header. It is not part of the request body. The format depends on the signature version:
 
 ### v1 Signature (Legacy - Deprecated)
 ```
-"signature": "YzU1N2FhOTUwMjlkNTFiMGM5NjIxNTEyODc5NGY5ZjgxZWNkMmNkZTZhNmIxYmI2YmM3NmVmYmQ1ZGZiMDg0Zg=="
+TT-Signature: YzU1N2FhOTUwMjlkNTFiMGM5NjIxNTEyODc5NGY5ZjgxZWNkMmNkZTZhNmIxYmI2YmM3NmVmYmQ1ZGZiMDg0Zg==
 ```
+
+The v1 signature is an HMAC SHA-256 of the resource `id`, the top-level `id` attribute of the body.
 
 ### v2 Signature (Recommended)
 ```
-"signature": "dD0xNzAxMjM0NTY3LHYyPWFiY2RlZjEyMzQ1Njc4OTBhYmNkZWYxMjM0NTY3ODkwYWJjZGVmMTIzNDU2Nzg5MA=="
+TT-Signature: dD0xNzAxMjM0NTY3LHYyPWFiY2RlZjEyMzQ1Njc4OTBhYmNkZWYxMjM0NTY3ODkwYWJjZGVmMTIzNDU2Nzg5MA==
 ```
 
 When decoded, the v2 signature contains a timestamp and the HMAC:
@@ -44,11 +46,9 @@ const crypto = require('crypto');
 const SECRET_KEY = 'your_webhook_signature_key';
 
 function verifyWebhookSignature(requestBody, signatureHeader) {
-  const { payload } = requestBody;
-
-  // Calculate expected signature
+  // Calculate expected signature from the top-level id of the body
   const hmac = crypto.createHmac('sha256', SECRET_KEY)
-    .update(payload.data.id.toString())
+    .update(requestBody.id.toString())
     .digest('hex');
 
   const expectedSignature = Buffer.from(hmac).toString('base64');
@@ -78,7 +78,8 @@ app.post('/webhook', (req, res) => {
 $secretKey = 'your_webhook_signature_key';
 
 function verifySignature($requestBody, $signatureHeader, $secretKey) {
-    $id = $requestBody['payload']['data']['id'];
+    // The top-level id of the body
+    $id = (string) $requestBody['id'];
 
     // Calculate the HMAC using SHA-256
     $hmac = hash_hmac('sha256', $id, $secretKey, true);
