@@ -1,60 +1,117 @@
 # Webhook Payloads
 
-When an event occurs, Teamtailor sends a JSON payload to your endpoint containing details about the event.
+When an event occurs, Teamtailor sends a `POST` request with a JSON body to your endpoint. The body contains the event name and the attributes of the resource the event is about.
 
 ## Payload Structure
 
 ```json
 {
-  "payload": {
-    "event_name": "job.update",
-    "data": {
-      "id": "2",
-      "type": "jobs",
-      "attributes": {
-        "title": "IT Designer 1",
-        "body": "<p>Job description...</p>",
-        "company-name": "Teamtailor",
-        "cover-letter-requirement": "cover_letter_optional",
-        "created-at": "2023-02-08T10:10:13.611+01:00",
-        "employment-level": "none",
-        "employment-type": "none",
-        "human-status": "archived",
-        "internal": false,
-        "remote-status": "none",
-        "status": "archived",
-        "tags": [],
-        "updated-at": "2023-02-22T22:10:48.705+01:00"
+  "event_name": "job_application.update",
+  "id": 123,
+  "candidate": {
+    "id": 789,
+    "company_uuid": "AbCdEfGhIjK",
+    "created_at": "2026-01-01T12:00:00.000+01:00",
+    "custom_fields": [
+      {
+        "id": 1,
+        "api_name": "example-field",
+        "boolean": null,
+        "date": "2026-02-01",
+        "json": null,
+        "name": "Example field",
+        "numeric": null,
+        "string": null,
+        "value": "2026-02-01"
       }
-    }
+    ],
+    "email": "john.doe@example.com",
+    "first_name": "John",
+    "internal": false,
+    "last_name": "Doe",
+    "linkedin_url": null,
+    "phone": null,
+    "picture": {
+      "url": null
+    },
+    "pitch": null,
+    "referring_site": null,
+    "referring_url": null,
+    "restricted_at": null,
+    "resume": false,
+    "set_consent_expiration": "2027-01-01T12:00:00.000+01:00",
+    "status": "connected",
+    "tags": [],
+    "updated_at": "2026-01-01T12:00:00.000+01:00",
+    "uuid": "11111111-2222-3333-4444-555555555555"
   },
-  "signature": "YzU1N2FhOTUwMjlkNTFiMGM5NjIxNTEyODc5NGY5ZjgxZWNkMmNkZTZhNmIxYmI2YmM3NmVmYmQ1ZGZiMDg0Zg=="
+  "company_uuid": "AbCdEfGhIjK",
+  "job_id": 456,
+  "job_title": "Example job",
+  "last_moved_at": "2026-01-01T12:00:00.000+01:00",
+  "promotion_active": false,
+  "promotion_id": null,
+  "referer_id": null,
+  "referring_site": null,
+  "referring_url": null,
+  "rejected_at": null,
+  "stage_name": "Example stage",
+  "transparent_recruiting_visible_at": null,
+  "updated_at": "2026-01-01T12:00:00.000+01:00",
+  "teamtailor_host": "teamtailor.com"
 }
 ```
 
-The standard payload structure includes:
+The body is a flat JSON object:
 
-1. `payload`: Object containing:
-   - `event_name`: The type of event (e.g., "job.update")
-   - `data`: Resource data with:
-     - `id`: Resource identifier
-     - `type`: Resource type (e.g., "jobs", "candidates")
-     - `attributes`: Resource-specific attributes
-2. `signature`: Base64-encoded signature for verification
+- `event_name` - The type of event (e.g., "job_application.update")
+- The attributes of the resource, directly at the top level, with snake_case keys. The resource identifier is in `id`
+- `teamtailor_host` - The host of the Teamtailor stack that sent the event
 
-For `destroy` events, the data structure is simpler but follows the same overall structure.
+The signature is not part of the body. It is sent in the `TT-Signature` header, see [Webhook Signatures](#webhook-signatures).
+
+<aside class="notice">
+New attributes can be added to a payload over time, so ignore attributes that you do not know.
+</aside>
+
+### Destroy events
+
+The body of a `destroy` event has only the identifier of the deleted resource:
+
+```json
+{
+  "event_name": "job_application.destroy",
+  "id": 123,
+  "destroyed_at": "2026-01-01T12:00:00.000+01:00",
+  "company_uuid": "AbCdEfGhIjK",
+  "candidate_id": 789,
+  "job_id": 456,
+  "teamtailor_host": "teamtailor.com"
+}
+```
+
+`candidate_id`, `job_application_id` and `job_id` point to the parent resources of the deleted one. They are included only when they apply.
 
 ## Resource-Specific Attributes
 
 Each resource type includes different attributes in the payload:
 
 ### Candidate
-- first_name, last_name, email, phone etc.
-- tags, custom fields, status
+- `id`, `uuid`, `first_name`, `last_name`, `email`, `phone`, `linkedin_url`, `pitch`, `picture`
+- `status`, `internal`, `restricted_at`, `set_consent_expiration`
+- `resume` - `true` when the candidate has a resume
+- `referring_site`, `referring_url`
+- `tags`, `custom_fields`
+- `created_at`, `updated_at`, `company_uuid`
 
 ### Job
-- title, body, status, company-name etc.
-- employment details, dates, tags
+- `id`, `title`, `body`, `pitch`, `status`, `human_status`, `internal`, `language_code`
+- `company_name`, `company_uuid`, `recruiter_email`, `mailbox`
+- `employment_type`, `employment_level`, `remote_status`, `start_date`, `end_date`
+- `compensation_type`, `currency`, `min_salary`, `max_salary`, `salary_time_unit`
+- `name_requirement`, `resume_requirement`, `cover_letter_requirement`, `additional_files_requirement`
+- `tags`, `custom_fields`, `locations`, `stage_names`, `team_memberships`
+- `created_at`, `updated_at`
 
 ### Job Application
 The job application resource includes the following attributes:
@@ -70,40 +127,39 @@ The job application resource includes the following attributes:
 - `referer_id` - Referer identifier
 - `rejected_at` - Rejection timestamp (if applicable)
 - `promotion_id` - Associated promotion identifier
+- `promotion_active` - `true` when the associated promotion is active
 - `company_uuid` - Company unique identifier
 - `transparent_recruiting_visible_at` - Earliest date when rejection can be communicated to candidate
+- `candidate` - The candidate of the application, with the [Candidate](#candidate) attributes
 
 <aside class="warning">
 <strong>Transparent Recruiting Compliance:</strong> If your system notifies candidates about application status changes (especially rejections), you must respect the <code>transparent_recruiting_visible_at</code> date. This represents the earliest date when you can notify the candidate about their rejection status.
 </aside>
 
 ### Audit Event
-An audit event payload has its attributes directly in `payload`, with snake_case keys:
+An audit event payload looks like this:
 
 ```json
 {
-  "payload": {
-    "event_name": "audit_event.create",
-    "id": 143,
-    "action": "update",
-    "actor_id": 1,
-    "actor_label": "Jane Doe",
-    "actor_type": "user",
-    "changes": [
-      {"field": "title", "label": "Title", "visible": true, "old_and_new": true, "from": "Developer", "to": "Senior developer"},
-      {"field": "body", "label": "Body", "visible": false, "old_and_new": true, "from": null, "to": null}
-    ],
-    "company_uuid": "OF71skEUFrs",
-    "description": null,
-    "entry_client": "web_app",
-    "ip_address": "203.0.113.7",
-    "source_id": 42,
-    "source_label": "Senior developer",
-    "source_type": "job",
-    "timestamp": "2026-11-21T15:47:46.573+01:00",
-    "teamtailor_host": "teamtailor.com"
-  },
-  "signature": "NjJmOGIyYTYyNmNmNzVlYjEyZDk4ZmYxODQzYTFhZTlkZDUzNzljM2NlZDEyNzBiNjgwMmFkNDkyOGQ4MmU0YQ=="
+  "event_name": "audit_event.create",
+  "id": 143,
+  "action": "update",
+  "actor_id": 1,
+  "actor_label": "Jane Doe",
+  "actor_type": "user",
+  "changes": [
+    {"field": "title", "label": "Title", "visible": true, "old_and_new": true, "from": "Developer", "to": "Senior developer"},
+    {"field": "body", "label": "Body", "visible": false, "old_and_new": true, "from": null, "to": null}
+  ],
+  "company_uuid": "OF71skEUFrs",
+  "description": null,
+  "entry_client": "web_app",
+  "ip_address": "203.0.113.7",
+  "source_id": 42,
+  "source_label": "Senior developer",
+  "source_type": "job",
+  "timestamp": "2026-11-21T15:47:46.573+01:00",
+  "teamtailor_host": "teamtailor.com"
 }
 ```
 
@@ -129,5 +185,5 @@ Each webhook request includes these headers:
 - `teamtailor-api-token`: API token (if applicable)
 
 <aside class="notice">
-Note that attributes follow kebab-case naming convention (e.g., "company-name", "remote-status"). Audit event attributes use snake_case (e.g., "actor_label", "source_type").
+All attributes use snake_case naming (e.g., "company_name", "remote_status").
 </aside>
