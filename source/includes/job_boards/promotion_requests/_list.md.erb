@@ -1,0 +1,89 @@
+# Promotion Requests
+
+A promotion request is one request Teamtailor made to your job board for a promotion: publishing it, updating it, removing it, pausing it or resuming it. Listing them shows how your job board answered each one. Only requests your job board answered are listed: a request that failed before an answer, such as when your endpoint could not be reached, and the requests for your [configuration form](#webhook-activation-config) are not.
+
+## List promotion requests
+
+```http
+GET https://api.teamtailor.com/channel/v1/promotion-requests?filter[company-uuid]=ZPXFT2VMtr8 HTTP/1.1
+Authorization: Token abc123abc123
+X-Api-Version: <%= config[:api_version] %>
+```
+
+> Example response
+
+```json
+{
+  "data": [
+    {
+      "id": "678e97f9-52de-4642-8f4a-4f26fd828b30",
+      "type": "promotion-requests",
+      "attributes": {
+        "created-at": "2026-11-07T09:12:44.000Z",
+        "status": "create_sent",
+        "response-code": 422,
+        "successful": false,
+        "error": "[{\"message\":\"Salary is required\"}]",
+        "promotion-id": 5012,
+        "job-id": 3001,
+        "external-id": "your-posting-reference",
+        "company-uuid": "ZPXFT2VMtr8",
+        "company-name": "Pied Piper"
+      }
+    }
+  ],
+  "meta": {
+    "record-count": 1,
+    "page-count": 1
+  },
+  "links": {
+    "first": "https://api.teamtailor.com/channel/v1/promotion-requests?filter%5Bcompany-uuid%5D=ZPXFT2VMtr8&page%5Bnumber%5D=1&page%5Bsize%5D=10",
+    "last": "https://api.teamtailor.com/channel/v1/promotion-requests?filter%5Bcompany-uuid%5D=ZPXFT2VMtr8&page%5Bnumber%5D=1&page%5Bsize%5D=10"
+  }
+}
+```
+
+`GET https://api.teamtailor.com/channel/v1/promotion-requests`
+
+Returns the requests for one company's promotions, or for one promotion, newest first. Pass `filter[company-uuid]`, `filter[promotion-id]` or `filter[id]`; the list needs one of them, and takes one company and one promotion at a time. Only companies that have your job board activated are listed. Without `filter[created-at]` the list covers the last 7 days.
+
+The company UUID is the `uuid` of the company in the webhooks you receive. `GET https://api.teamtailor.com/channel/v1/channel-activations` lists the companies that have your job board activated, with their `company-uuid` and `company-name`, and takes `filter[company-name]` to search by name.
+
+### Attributes
+
+| Attribute | Type | Description |
+| --- | --- | --- |
+| created-at | string | When Teamtailor made the request |
+| status | string | What the request was: `create_sent`, `update_sent`, `delete_sent`, `pause_sent`, `resume_sent`, `external_create_sent`, `external_update_sent`, or `pending` when your job board answered that the promotion is pending |
+| response-code | integer | HTTP status your job board answered with |
+| successful | boolean | Whether Teamtailor took the answer as a success: any 2xx status for a `delete_sent`, `pause_sent` or `resume_sent` request, and 200, 201 or 202 for every other request. `false` for any other answer |
+| error | string | What your job board answered when the request was not successful: the `errors` it returned, or else the message fields of its response, with credentials and URLs removed |
+| promotion-id | integer | ID of the promotion the request is for |
+| job-id | integer | ID of the promoted job |
+| external-id | string | Your reference for the promotion, when you have returned one |
+| company-uuid | string | UUID of the company the promotion belongs to |
+| company-name | string | Name of that company |
+
+### Filters
+
+| Filter | Description |
+| --- | --- |
+| filter[company-uuid] | Requests for this company's promotions. One company |
+| filter[promotion-id] | Requests for this promotion. One promotion |
+| filter[created-at][from] | Start of the window, ISO 8601 with `Z` or an offset, inclusive. Defaults to 7 days before `to` |
+| filter[created-at][to] | End of the window, exclusive. Defaults to now. A window can be at most 31 days |
+| filter[status] | One status, or several separated by commas, for example `create_sent,update_sent` |
+| filter[successful] | `true` or `false` |
+| filter[id] | One request by its ID. It is found whatever its age, unless you also pass `filter[created-at]` |
+
+Sort with `sort=created-at` (oldest first) or `sort=-created-at` (the default). Page with `page[number]` and `page[size]`, 10 per page by default and 30 at most.
+
+### Errors
+
+| Status | Meaning |
+| --- | --- |
+| 400 | `filter[company-uuid]`, `filter[promotion-id]` and `filter[id]` are all missing, or a filter, sort or page parameter is invalid. The `detail` says which |
+| 401 | The API key is missing or unknown |
+| 403 | `action_not_allowed`: the list is not available for your job board |
+| 429 | More than 60 requests a minute to this list with the same API key |
+| 503 | `TIMEOUT`: the list took too long to load. Try again, or narrow the filters |
