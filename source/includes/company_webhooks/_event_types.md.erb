@@ -32,12 +32,12 @@ Where:
 
 ### Job Application Events
 * `job_application.create` - New application submitted
-* `job_application.update` - Application updated (e.g., stage change, rejection)
+* `job_application.update` - Application updated (e.g., stage change, rejection, or transfer to another candidate during a merge)
 * `job_application.destroy` - Application deleted
 
 **`job_application.update` is triggered when any of these fields change:**
 
-`stage_id`, `rejected_at`, `cover_letter`, `job_title`, `promotion_id`
+`candidate_id`, `stage_id`, `rejected_at`, `cover_letter`, `job_title`, `promotion_id`
 
 <aside class="warning">
 <strong>Important:</strong> When handling job application rejection events, if your system notifies candidates about rejection, you must respect the <code>transparent_recruiting_visible_at</code> date as the earliest date for candidate notification. Do not notify candidates before this date.
