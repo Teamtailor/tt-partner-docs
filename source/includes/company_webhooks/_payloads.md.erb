@@ -76,7 +76,7 @@ New attributes can be added to a payload over time, so ignore attributes that yo
 
 ### Destroy events
 
-The body of a `destroy` event has only the identifier of the deleted resource:
+A `destroy` event identifies the deleted resource by its `id`.
 
 ```json
 {
@@ -91,6 +91,26 @@ The body of a `destroy` event has only the identifier of the deleted resource:
 ```
 
 `candidate_id`, `job_application_id` and `job_id` point to the parent resources of the deleted one. They are included only when they apply.
+
+### Candidate merges
+
+When two profiles merge, `candidate.destroy` identifies the removed profile in `id` and the surviving profile in `merged_into_candidate_id`. Ordinary deletions omit `merged_into_candidate_id`.
+
+```json
+{
+  "event_name": "candidate.destroy",
+  "id": 321,
+  "merged_into_candidate_id": 789,
+  "destroyed_at": "2026-01-01T12:00:00.000+01:00",
+  "company_uuid": "AbCdEfGhIjK",
+  "teamtailor_host": "teamtailor.com"
+}
+```
+
+Subscribe to both application events to keep your records in sync:
+
+- `job_application.update` retains the application’s `id`. Use `candidate.id` to associate it with the surviving profile.
+- `job_application.destroy` identifies a deleted duplicate by its application `id` when both profiles applied to the same job.
 
 ## Resource-Specific Attributes
 
